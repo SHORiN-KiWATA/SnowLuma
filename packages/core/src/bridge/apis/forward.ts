@@ -1084,7 +1084,7 @@ export class ForwardApi {
                         piggybackByUuid.get(uuid) ??
                         (uuid.startsWith('MultiMsg_')
                             ? piggybackByUuid.get(uuid.slice('MultiMsg_'.length))
-                            : undefined);
+                            : piggybackByUuid.get(`MultiMsg_${uuid}`));
 
                     if (!body) {
                         continue;
