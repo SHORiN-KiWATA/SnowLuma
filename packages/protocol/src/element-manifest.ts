@@ -285,6 +285,24 @@ export const ELEMENT_MANIFEST = {
         requiredFields: ['filesetId'],
         note: '闪传文件：收侧解码 markdown commonElem（旧卡 JSON data.fileSetId，现网 extType=1/extInfo + open_fileset scheme，#199/#200/#358）；发送走 send_flash_msg，故 P/W 按设计不支持',
     },
+    redbag: {
+        directions: { D: 'yes', S: 'yes', P: 'by-design-no', W: 'by-design-no' },
+        fields: fieldsFor<'redbag'>()([
+            'listId',
+            'authKey',
+            'title',
+            'subtitle',
+            'senderUin',
+            'redType',
+            'msgType',
+            'templateId',
+            'channelId',
+            'envelopeId',
+            'raw',
+        ]),
+        requiredFields: ['listId'],
+        note: 'QQ 红包：收侧解码 Elem 24（QQWalletMsg），带领取所需的 listId/authKey；发红包涉及支付，按设计不支持',
+    },
 } as const satisfies ManifestShape;
 
 export type ElementType = keyof typeof ELEMENT_MANIFEST;
@@ -332,6 +350,11 @@ const STRING_FIELDS: ReadonlySet<string> = new Set([
     'sha1Hex',
     'botAppid',
     'resultId',
+    'listId',
+    'authKey',
+    'title',
+    'subtitle',
+    'raw',
 ]);
 const NUMBER_FIELDS: ReadonlySet<string> = new Set([
     'faceId',
@@ -352,6 +375,12 @@ const NUMBER_FIELDS: ReadonlySet<string> = new Set([
     'picFormat',
     'videoFormat',
     'voiceFormat',
+    'senderUin',
+    'redType',
+    'msgType',
+    'templateId',
+    'channelId',
+    'envelopeId',
 ]);
 const BOOLEAN_FIELDS: ReadonlySet<string> = new Set(['flash', 'noByteFallback', 'large']);
 
@@ -822,6 +851,7 @@ function validateSemantics(element: MessageElement, direction: ElementDirection 
             return;
         case 'poke':
         case 'flash_file':
+        case 'redbag':
             return;
     }
 }

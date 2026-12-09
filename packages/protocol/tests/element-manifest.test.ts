@@ -101,7 +101,13 @@ describe('element-manifest 对账（protocol 侧：D 收·解 / W 发·打包）
                 field === 'emojiPackageId' ||
                 field === 'sceneType' ||
                 field === 'forwardTSum' ||
-                field.endsWith('Format')
+                field.endsWith('Format') ||
+                field === 'senderUin' ||
+                field === 'redType' ||
+                field === 'msgType' ||
+                field === 'templateId' ||
+                field === 'channelId' ||
+                field === 'envelopeId'
             ) {
                 return 1;
             }

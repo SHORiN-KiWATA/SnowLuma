@@ -16,6 +16,7 @@ import type {
     MsgInfo,
     NotOnlineImage,
     QFaceExtra,
+    QQWalletAioBody,
     QSmallFaceExtra,
     TextElem,
 } from '@snowluma/proto-defs/element';
@@ -57,6 +58,7 @@ const DECODED_WIRE_FIELDS: ReadonlySet<string> = new Set([
     'richMsg',
     'groupFile',
     'videoFile',
+    'qqWalletMsg',
     'srcMsg',
     'lightApp',
     'commonElem',
@@ -514,6 +516,51 @@ function classifyProtobufDecodeError(error: unknown): string {
     return 'protobuf_decode_failed';
 }
 
+/** Elem field 24 → `redbag`; null when it carries no red packet listid. */
+function redBagFromElem(elem: ElemDecoded): MessageElementOf<'redbag'> | null {
+    const body = elem.qqWalletMsg?.aioBody;
+    const listId = body?.billno?.trim();
+
+    if (!body || !listId) {
+        return null;
+    }
+
+    const title = body.receiver?.title || body.sender?.title || body.name || '';
+    const subtitle = body.receiver?.subtitle || body.sender?.subtitle || '';
+    const senderUin = body.sendUin !== undefined ? Number(body.sendUin) : 0;
+    const element: MessageElementOf<'redbag'> = {
+        type: 'redbag',
+        listId,
+        raw: Buffer.from(protobuf_encode<QQWalletAioBody>(body)).toString('base64'),
+    };
+
+    if (body.authkey) {
+        element.authKey = body.authkey;
+    }
+
+    if (title) {
+        element.title = title;
+    }
+
+    if (subtitle) {
+        element.subtitle = subtitle;
+    }
+
+    if (Number.isSafeInteger(senderUin) && senderUin > 0) {
+        element.senderUin = senderUin;
+    }
+
+    for (const key of ['redType', 'msgType', 'templateId', 'channelId', 'envelopeId'] as const) {
+        const value = body[key];
+
+        if (value !== undefined) {
+            element[key] = value;
+        }
+    }
+
+    return element;
+}
+
 function decodeProtobufPayload<T>(source: string, data: Uint8Array, decode: () => T): T | null {
     try {
         const decoded = decode();
@@ -685,7 +732,9 @@ function convertElements(elems: ElemDecoded[], isGroup: boolean): MessageElement
         ) ||
         [...decodedMarkdown.values()].some(
             (element) => element?.type === 'markdown' || element?.type === 'flash_file',
-        );
+        ) ||
+        // A 红包 arrives beside a "[QQ红包]请使用新版手机QQ查收红包" compatibility text.
+        elems.some((elem) => Boolean(elem.qqWalletMsg?.aioBody?.billno?.trim()));
     // QQ NT serializes a service-37 big face as the CommonElem followed by a
     // compatibility TextElem. The latter repeats QFaceExtra.text in `str`, while
     // field 12 contains a nested TextElem whose `str` is
@@ -957,6 +1006,13 @@ function convertElements(elems: ElemDecoded[], isGroup: boolean): MessageElement
                     },
                 },
             });
+        }
+
+        // QQWalletMsg (红包)
+        const redBag = redBagFromElem(elem);
+
+        if (redBag) {
+            result.push(redBag);
         }
 
         // GroupFile

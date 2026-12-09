@@ -199,6 +199,29 @@ export interface FlashFileElement {
     thumbUrl?: string;
 }
 
+/**
+ * Receive-side QQ 红包 (wallet element, Elem field 24). Carries what a later
+ * grab request needs (`listId` / `authKey`); claiming is a separate concern.
+ * The numeric types are passed through as-is from the wire.
+ */
+export interface RedBagElement {
+    type: 'redbag';
+    /** 红包单号（wire billno）。 */
+    listId: string;
+    authKey?: string;
+    /** Text on the envelope (receiver side, else sender side); 口令红包 shows the password here. */
+    title?: string;
+    subtitle?: string;
+    senderUin?: number;
+    redType?: number;
+    msgType?: number;
+    templateId?: number;
+    channelId?: number;
+    envelopeId?: number;
+    /** Base64 of the whole wire QQWalletAioBody, kept for grab requests. */
+    raw?: string;
+}
+
 type MessageElementVariant =
     | TextElement
     | AtElement
@@ -215,7 +238,8 @@ type MessageElementVariant =
     | MarketFaceElement
     | FileElement
     | PokeElement
-    | FlashFileElement;
+    | FlashFileElement
+    | RedBagElement;
 
 type UnionKeys<T> = T extends T ? keyof T : never;
 type StrictUnionMember<T, All> = T extends T

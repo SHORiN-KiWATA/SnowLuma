@@ -640,7 +640,7 @@ export async function segmentToElement(
     }
 
     if (Object.hasOwn(ELEMENT_MANIFEST, normalizedType)) {
-        // Known receive-only/by-design-no type (currently flash_file). Ask the
+        // Known receive-only/by-design-no type (flash_file, redbag). Ask the
         // executable manifest for the stable error + dedicated-Action hint.
         assertValidMessageElement({ type: normalizedType }, 'P');
     }

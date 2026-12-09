@@ -1,4 +1,13 @@
-import type { pb, pb_repeated, int_32, uint_32, uint_64, bool, bytes } from '@snowluma/proton';
+import type {
+    pb,
+    pb_repeated,
+    int_32,
+    sint_32,
+    uint_32,
+    uint_64,
+    bool,
+    bytes,
+} from '@snowluma/proton';
 
 //  Nested / helper schemas
 export interface CustomFacePbReserve {
@@ -298,6 +307,54 @@ export interface GeneralFlags {
     longTextResId?: pb<7, string>;
 }
 
+/** QQ 红包气泡的一侧（发送方/接收方各一份），对应 im_msg_body.QQWalletAioElem。 */
+export interface QQWalletAioElem {
+    background?: pb<1, uint_32>;
+    icon?: pb<2, uint_32>;
+    title?: pb<3, string>;
+    subtitle?: pb<4, string>;
+    content?: pb<5, string>;
+    linkUrl?: pb<6, string>;
+    blackStripe?: pb<7, string>;
+    notice?: pb<8, string>;
+    jumpUrl?: pb<12, string>;
+    iconUrl?: pb<15, string>;
+}
+
+/**
+ * QQ 红包正文，对应 im_msg_body.QQWalletAioBody。字段号与 QQ NT 内核
+ * gd::msg::element::wallet::* 的 kBytesBillno / kBytesAuthkey / kI32Redtype 等一一对应；
+ * 整数字段在原 proto 里是 sint32（zigzag）。
+ */
+export interface QQWalletAioBody {
+    sendUin?: pb<1, uint_64>;
+    sender?: pb<2, QQWalletAioElem>;
+    receiver?: pb<3, QQWalletAioElem>;
+    channelId?: pb<4, sint_32>;
+    templateId?: pb<5, sint_32>;
+    resend?: pb<6, uint_32>;
+    msgPriority?: pb<7, uint_32>;
+    redType?: pb<8, sint_32>;
+    /** 红包单号（listid），领取时要带上。 */
+    billno?: pb<9, string>;
+    authkey?: pb<10, string>;
+    sessionType?: pb<11, sint_32>;
+    msgType?: pb<12, sint_32>;
+    envelopeId?: pb<13, sint_32>;
+    name?: pb<14, string>;
+    confType?: pb<15, sint_32>;
+    msgFrom?: pb<16, sint_32>;
+    pcBody?: pb<17, bytes>;
+    index?: pb<18, bytes>;
+    redChannel?: pb<19, uint_32>;
+    grapUin?: pb_repeated<20, uint_64>;
+    pbReserve?: pb<21, bytes>;
+}
+
+export interface QQWalletMsg {
+    aioBody?: pb<1, QQWalletAioBody>;
+}
+
 //  Elem (union of all element types)
 
 export interface Elem {
@@ -312,6 +369,7 @@ export interface Elem {
     groupFile?: pb<13, GroupFileElem>;
     extraInfo?: pb<16, ExtraInfo>;
     videoFile?: pb<19, VideoFile>;
+    qqWalletMsg?: pb<24, QQWalletMsg>;
     generalFlags?: pb<37, GeneralFlags>;
     srcMsg?: pb<45, SrcMsg>;
     lightApp?: pb<51, LightAppElem>;

@@ -687,6 +687,29 @@ export const ELEMENT_CODECS = {
         },
     },
 
+    // QQ 红包 — receive-only. Sending a red packet is a payment, so there is no
+    // fromSegment; `list_id` / `auth_key` are what a grab request needs.
+    redbag: {
+        async toSegment(element) {
+            return {
+                type: 'redbag',
+                data: {
+                    list_id: element.listId ?? '',
+                    auth_key: element.authKey ?? '',
+                    title: element.title ?? '',
+                    subtitle: element.subtitle ?? '',
+                    sender_id: element.senderUin ?? 0,
+                    red_type: element.redType ?? 0,
+                    msg_type: element.msgType ?? 0,
+                    template_id: element.templateId ?? 0,
+                    channel_id: element.channelId ?? 0,
+                    envelope_id: element.envelopeId ?? 0,
+                    raw: element.raw ?? '',
+                },
+            };
+        },
+    },
+
     forward: {
         async toSegment(element) {
             return {

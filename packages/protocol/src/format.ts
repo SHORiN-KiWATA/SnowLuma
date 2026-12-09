@@ -173,6 +173,11 @@ function renderSegment(type: string, data: Record<string, unknown>): string {
             return title ? `[闪传文件:${truncate(title, 20)}]` : '[闪传文件]';
         }
 
+        case 'redbag': {
+            const title = data.title ? String(data.title) : '';
+            return title ? `[QQ红包:${truncate(title, 20)}]` : '[QQ红包]';
+        }
+
         default:
             return `[${type}]`;
     }
