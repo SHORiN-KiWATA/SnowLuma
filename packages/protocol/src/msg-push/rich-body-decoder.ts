@@ -527,14 +527,14 @@ function redBagFromElem(elem: ElemDecoded): MessageElementOf<'redbag'> | null {
 
     const title = body.receiver?.title || body.sender?.title || body.name || '';
     const subtitle = body.receiver?.subtitle || body.sender?.subtitle || '';
-    const senderUin = body.sendUin !== undefined ? Number(body.sendUin) : 0;
+    const senderUin = body.sendUin != null ? Number(body.sendUin) : 0;
     const element: MessageElementOf<'redbag'> = {
         type: 'redbag',
         listId,
         raw: Buffer.from(protobuf_encode<QQWalletAioBody>(body)).toString('base64'),
     };
 
-    if (body.authkey) {
+    if (typeof body.authkey === 'string' && body.authkey) {
         element.authKey = body.authkey;
     }
 
@@ -551,9 +551,10 @@ function redBagFromElem(elem: ElemDecoded): MessageElementOf<'redbag'> | null {
     }
 
     for (const key of ['redType', 'msgType', 'templateId', 'channelId', 'envelopeId'] as const) {
+        // Absent wire scalars decode as null, not undefined.
         const value = body[key];
 
-        if (value !== undefined) {
+        if (typeof value === 'number') {
             element[key] = value;
         }
     }

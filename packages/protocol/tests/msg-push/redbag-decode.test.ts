@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { protobuf_decode, protobuf_encode } from '@snowluma/proton';
+import { assertValidMessageElement } from '../../src/element-manifest';
 import { decodeRichBody } from '../../src/msg-push/rich-body-decoder';
 import type { QQWalletAioBody } from '@snowluma/proto-defs/element';
 import type { MessageBody } from '@snowluma/proto-defs/message';
@@ -54,6 +55,23 @@ describe('decodeRichBody / QQ 红包 redbag (Elem 24)', () => {
         const wire = protobuf_encode<MessageBody>(walletBody(aioBody));
         const out = decodeRichBody(protobuf_decode<MessageBody>(wire), false);
         expect(out[0]).toMatchObject({ type: 'redbag', listId: aioBody.billno, redType: 2 });
+    });
+
+    it('omits wire fields that decode as null (real pushes leave sender/envelopeId unset)', () => {
+        const out = decodeRichBody(
+            walletBody({
+                ...aioBody,
+                sendUin: 0n,
+                sender: null,
+                envelopeId: null,
+                name: null,
+            } as unknown as QQWalletAioBody),
+            true,
+        );
+        expect(out[0]).not.toHaveProperty('envelopeId');
+        expect(out[0]).not.toHaveProperty('senderUin');
+        expect(out[0]).toMatchObject({ type: 'redbag', title: '大吉大利', redType: 2 });
+        expect(() => assertValidMessageElement(out[0])).not.toThrow();
     });
 
     it('falls back to the sender-side title when the receiver side is empty', () => {
