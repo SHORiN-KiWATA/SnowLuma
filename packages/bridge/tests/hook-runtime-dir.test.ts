@@ -38,8 +38,24 @@ describe('resolveHookRuntimeDir — Linux target process ownership', () => {
                     '/proc/46301/environ': 'HOME=/home/rikka\0',
                     '/proc/46301/status': 'Name:\tqq\nUid:\t1000\t1000\t1000\t1000\n',
                 }),
+                pathExists: () => false,
             }),
         ).toBe('/tmp/snowluma-1000');
+    });
+
+    it('prefers /run/user/<uid> when /proc/<pid>/environ is NUL-cleared and the XDG runtime dir exists', () => {
+        expect(
+            resolveHookRuntimeDir(46301, {
+                platform: 'linux',
+                env: { XDG_RUNTIME_DIR: '/run/user/0' },
+                ownUid: 0,
+                readText: procReader({
+                    '/proc/46301/environ': '\0'.repeat(256),
+                    '/proc/46301/status': 'Name:\tqq\nUid:\t1000\t1000\t1000\t1000\n',
+                }),
+                pathExists: (dir) => dir === '/run/user/1000',
+            }),
+        ).toBe('/run/user/1000');
     });
 
     it('fails visibly when target ownership cannot be determined', () => {

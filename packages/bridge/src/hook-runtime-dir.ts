@@ -1,5 +1,5 @@
 import { errorMessage } from '@snowluma/common/errors';
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import os from 'os';
 import path from 'path';
 
@@ -8,6 +8,7 @@ export interface HookRuntimeDirDeps {
     env?: NodeJS.ProcessEnv;
     ownUid?: number;
     readText?: (file: string) => string;
+    pathExists?: (file: string) => boolean;
 }
 
 function configuredDirectory(value: string | undefined, variable: string): string | null {
@@ -96,6 +97,7 @@ export function resolveHookRuntimeDir(targetPid?: number, deps: HookRuntimeDirDe
         deps.ownUid ??
         (typeof process.geteuid === 'function' ? process.geteuid() : os.userInfo().uid);
     const readText = deps.readText ?? ((file: string) => readFileSync(file, 'utf8'));
+    const pathExists = deps.pathExists ?? existsSync;
 
     if (platform !== 'linux' || !Number.isSafeInteger(targetPid) || targetPid! <= 0) {
         return ownRuntimeDir(platform, env, ownUid);
@@ -141,6 +143,16 @@ export function resolveHookRuntimeDir(targetPid?: number, deps: HookRuntimeDirDe
         const uid = parseRealUid(readText(`/proc/${targetPid}/status`));
 
         if (uid !== null) {
+            // Newer Electron / LinuxQQ builds overwrite the argv+envp stack
+            // area via setproctitle, leaving /proc/<pid>/environ NUL-filled
+            // while in-process getenv('XDG_RUNTIME_DIR') still resolves to
+            // /run/user/<uid>.
+            const xdgFallback = `/run/user/${uid}`;
+
+            if (pathExists(xdgFallback)) {
+                return xdgFallback;
+            }
+
             return `/tmp/snowluma-${uid}`;
         }
 
