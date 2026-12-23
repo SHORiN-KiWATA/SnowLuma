@@ -1013,6 +1013,27 @@ export interface Oidb0x8a0Req {
     field12?: pb<12, uint_32>;
 }
 export interface Oidb0x8a0Resp {}
+export interface Oidb0x924dReq {
+    groupId?: pb<1, uint_64>;
+    count?: pb<2, uint_64>;
+    start?: pb<3, uint_64>;
+}
+export interface Oidb0x924dMember {
+    userId?: pb<1, uint_64>;
+    nickname?: pb<2, string>;
+}
+export interface Oidb0x924dResp {
+    groupId?: pb<1, uint_64>;
+    members?: pb_repeated<2, Oidb0x924dMember>;
+    nextStart?: pb<3, uint_64>;
+}
+export interface Oidb0x924eReq {
+    groupId?: pb<1, uint_64>;
+    userIds?: pb_repeated<2, uint_64>;
+}
+export interface Oidb0x924eResp {
+    failedUserIds?: pb_repeated<1, uint_64>;
+}
 export interface Oidb0xf16Inner {
     groupId?: pb<1, uint_64>;
     remark?: pb<3, string>;

@@ -36,6 +36,8 @@ function portraitCtx(setGroupAvatar = vi.fn(async () => {})): {
 
 const setGroupKick = requireAction('set_group_kick');
 const setGroupKickMembers = requireAction('set_group_kick_members');
+const getGroupBlacklist = requireAction('get_group_blacklist');
+const deleteGroupBlacklist = requireAction('delete_group_blacklist');
 const setGroupBan = requireAction('set_group_ban');
 const setGroupWholeBan = requireAction('set_group_whole_ban');
 const setGroupAddOption = requireAction('set_group_add_option');
@@ -64,6 +66,8 @@ describe('group admin actions catalog', () => {
         expect(actions.map((action) => [...action.names])).toEqual([
             ['set_group_kick'],
             ['set_group_kick_members'],
+            ['get_group_blacklist'],
+            ['delete_group_blacklist'],
             ['set_group_ban'],
             ['set_group_whole_ban'],
             ['set_group_add_option'],
@@ -88,6 +92,8 @@ describe('group admin actions catalog', () => {
             ['set_group_portrait'],
         ]);
         expect(actions.map((action) => action.kind)).toEqual([
+            'normal',
+            'normal',
             'normal',
             'normal',
             'normal',
@@ -211,6 +217,41 @@ describe('set_group_kick toHandler', () => {
             wording: 'user_id: is required',
         });
         expect(kickMember).not.toHaveBeenCalled();
+    });
+});
+
+describe('group blacklist actions', () => {
+    it('lists the first page by default', async () => {
+        const listBlacklist = vi.fn(async () => ({
+            members: [{ userId: 24681, nickname: '小明' }],
+            nextStart: 1,
+        }));
+        const { ctx } = adminCtx({ listBlacklist });
+        await expect(
+            getGroupBlacklist.toHandler(ctx)({ group_id: '888001' }),
+        ).resolves.toMatchObject({
+            status: 'ok',
+            data: { members: [{ user_id: 24681, nickname: '小明' }], next_start: 1 },
+        });
+        expect(listBlacklist.mock.calls).toEqual([[888001, 0, 500]]);
+    });
+
+    it('removes several people and reports who was not removed', async () => {
+        const removeFromBlacklist = vi.fn(async () => [13579]);
+        const { ctx } = adminCtx({ removeFromBlacklist });
+        await expect(
+            deleteGroupBlacklist.toHandler(ctx)({ group_id: 888001, user_id: ['24681', 13579] }),
+        ).resolves.toMatchObject({ status: 'ok', data: { failed: [13579] } });
+        expect(removeFromBlacklist.mock.calls).toEqual([[888001, [24681, 13579]]]);
+    });
+
+    it('returns BAD_REQUEST for an empty list without calling QQ', async () => {
+        const removeFromBlacklist = vi.fn(async () => []);
+        const { ctx } = adminCtx({ removeFromBlacklist });
+        await expect(
+            deleteGroupBlacklist.toHandler(ctx)({ group_id: 888001, user_id: [] }),
+        ).resolves.toMatchObject({ status: 'failed', retcode: 1400 });
+        expect(removeFromBlacklist).not.toHaveBeenCalled();
     });
 });
 

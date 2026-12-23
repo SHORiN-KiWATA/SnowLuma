@@ -61,6 +61,8 @@ import type {
     SetGroupCardParams,
     SetGroupKickParams,
     SetGroupKickMembersParams,
+    GetGroupBlacklistParams,
+    DeleteGroupBlacklistParams,
     SetGroupNameParams,
     SetGroupRemarkParams,
     SetGroupReactionParams,
@@ -156,6 +158,8 @@ import type {
     GroupAdminSettings,
     GroupAdminPermissions,
     GroupCategoryTagList,
+    GroupBlacklist,
+    GroupBlacklistRemoval,
     GroupAtAllRemainInfo,
     GroupFileSystemInfo,
     GroupFileUrl,
@@ -246,6 +250,8 @@ export interface SnowLumaActionMap {
     get_group_system_msg: { params: GetGroupSystemMsgParams; data: GroupSystemMessage[] };
     set_group_kick: { params: SetGroupKickParams; data: EmptyData };
     set_group_kick_members: { params: SetGroupKickMembersParams; data: EmptyData };
+    get_group_blacklist: { params: GetGroupBlacklistParams; data: GroupBlacklist };
+    delete_group_blacklist: { params: DeleteGroupBlacklistParams; data: GroupBlacklistRemoval };
     set_group_ban: { params: SetGroupBanParams; data: EmptyData };
     set_group_whole_ban: { params: SetGroupWholeBanParams; data: EmptyData };
     set_group_add_option: { params: SetGroupAddOptionParams; data: EmptyData };

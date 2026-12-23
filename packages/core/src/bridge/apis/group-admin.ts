@@ -42,6 +42,11 @@ import { SetSearch } from '@snowluma/protocol/oidb-services/group-admin/set-sear
 import { GetGroupCategoryTags } from '@snowluma/protocol/oidb-services/group-admin/get-group-category-tags';
 import { AddGroupCategoryTag } from '@snowluma/protocol/oidb-services/group-admin/add-group-category-tag';
 import { DeleteGroupCategoryTag } from '@snowluma/protocol/oidb-services/group-admin/delete-group-category-tag';
+import { DeleteGroupBlacklist } from '@snowluma/protocol/oidb-services/group-admin/delete-group-blacklist';
+import {
+    GetGroupBlacklist,
+    type GroupBlacklistPage,
+} from '@snowluma/protocol/oidb-services/group-admin/get-group-blacklist';
 import { SetSpecialTitle } from '@snowluma/protocol/oidb-services/group-admin/set-special-title';
 import { ModifyGroupExtInfo } from '@snowluma/protocol/oidb-services/group-admin/modify-group-ext-info';
 import { OidbError } from '@snowluma/protocol/oidb-service';
@@ -325,6 +330,21 @@ export class GroupAdminApi {
 
     kickMembers(groupId: number, userIds: number[], reject: boolean): Promise<void> {
         return KickMembers.invoke(this.ctx, { groupId, userIds, reject });
+    }
+
+    listBlacklist(groupId: number, start: number, count: number): Promise<GroupBlacklistPage> {
+        return GetGroupBlacklist.invoke(this.ctx, { groupId, start, count });
+    }
+
+    /** Resolves to the accounts that were not removed; rejects when none was. */
+    async removeFromBlacklist(groupId: number, userIds: number[]): Promise<number[]> {
+        const failed = await DeleteGroupBlacklist.invoke(this.ctx, { groupId, userIds });
+
+        if (userIds.every((id) => failed.includes(id))) {
+            throw new Error(`remove from group blacklist failed: ${failed.join(', ')}`);
+        }
+
+        return failed;
     }
 
     async leave(groupId: number): Promise<void> {
