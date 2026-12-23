@@ -329,6 +329,15 @@ export interface GroupCategoryTagList {
     tags: GroupCategoryTag[];
 }
 
+export interface GroupBlacklist {
+    members: { user_id: number; nickname: string }[];
+    next_start: number;
+}
+
+export interface GroupBlacklistRemoval {
+    failed: number[];
+}
+
 export type GroupAdminSettings = {
     add_type: number;
     group_question: string;

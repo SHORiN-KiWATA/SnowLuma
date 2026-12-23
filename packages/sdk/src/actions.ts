@@ -24,6 +24,8 @@ export const SNOWLUMA_ACTIONS = [
     'get_group_system_msg',
     'set_group_kick',
     'set_group_kick_members',
+    'get_group_blacklist',
+    'delete_group_blacklist',
     'set_group_ban',
     'set_group_whole_ban',
     'set_group_add_option',

@@ -63,6 +63,90 @@ export const actions = [
         },
     }),
 
+    groupAction({
+        name: 'get_group_blacklist',
+        examples: [
+            {
+                summary: '查看群黑名单',
+                params: {
+                    group_id: 20001,
+                },
+                notes: '替换群号；需要当前账号是该群的群主或管理员。',
+            },
+        ],
+        summary: '查看群黑名单（被踢出并拒绝再次申请的人）',
+        readOnly: true,
+        returns: '这一页的黑名单成员，以及下一页的起始位置。',
+        returnsSchema: {
+            type: 'object',
+            properties: {
+                members: {
+                    type: 'array',
+                    description: '黑名单成员',
+                    items: {
+                        type: 'object',
+                        properties: {
+                            user_id: { type: 'integer', description: 'QQ 号' },
+                            nickname: { type: 'string', description: '昵称' },
+                        },
+                        required: ['user_id', 'nickname'],
+                    },
+                },
+                next_start: { type: 'integer', description: 'QQ 返回的下一页起始位置' },
+            },
+            required: ['members', 'next_start'],
+        },
+        params: {
+            start: f.int({ min: 0, max: 0xffffffff }).default(0).describe('起始位置'),
+            count: f.int({ min: 1, max: 500 }).default(500).describe('这一页最多几个'),
+        },
+        run: async (p, ctx) => {
+            const page = await ctx.bridge.apis.groupAdmin.listBlacklist(
+                p.group_id,
+                p.start,
+                p.count,
+            );
+            return okResponse({
+                members: page.members.map((m) => ({ user_id: m.userId, nickname: m.nickname })),
+                next_start: page.nextStart,
+            });
+        },
+    }),
+
+    groupAction({
+        name: 'delete_group_blacklist',
+        examples: [
+            {
+                summary: '把人移出群黑名单',
+                params: {
+                    group_id: 20001,
+                    user_id: [10001, 10002],
+                },
+                notes: '替换群号和 QQ 号；需要当前账号是该群的群主或管理员。移出后对方可以重新申请加群，不会自动回到群里。',
+            },
+        ],
+        summary: '把人移出群黑名单',
+        returns: '没有移出的 QQ 号；一个都没移出时返回失败。',
+        returnsSchema: {
+            type: 'object',
+            properties: {
+                failed: {
+                    type: 'array',
+                    description: '没有移出的 QQ 号',
+                    items: { type: 'integer' },
+                },
+            },
+            required: ['failed'],
+        },
+        params: {
+            user_id: f.array(f.memberId()).nonEmpty(),
+        },
+        run: async (p, ctx) =>
+            okResponse({
+                failed: await ctx.bridge.apis.groupAdmin.removeFromBlacklist(p.group_id, p.user_id),
+            }),
+    }),
+
     groupUserAction({
         name: 'set_group_ban',
         examples: [

@@ -2214,6 +2214,95 @@ export const ACTIONS: CatalogAction[] = [
     "category": "好友"
   },
   {
+    "name": "delete_group_blacklist",
+    "aliases": [],
+    "summary": "把人移出群黑名单",
+    "returns": "没有移出的 QQ 号；一个都没移出时返回失败。",
+    "returnsSchema": {
+      "type": "object",
+      "properties": {
+        "failed": {
+          "type": "array",
+          "description": "没有移出的 QQ 号",
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "required": [
+        "failed"
+      ]
+    },
+    "examples": [
+      {
+        "summary": "把人移出群黑名单",
+        "params": {
+          "group_id": 20001,
+          "user_id": [
+            10001,
+            10002
+          ]
+        },
+        "notes": "替换群号和 QQ 号；需要当前账号是该群的群主或管理员。移出后对方可以重新申请加群，不会自动回到群里。"
+      }
+    ],
+    "readOnly": false,
+    "params": [
+      {
+        "name": "group_id",
+        "type": "uint",
+        "required": true,
+        "role": "group_id",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "desc": "群号"
+      },
+      {
+        "name": "user_id",
+        "type": "uint[]",
+        "required": true,
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "x-role": "member_id"
+          },
+          "minItems": 1
+        }
+      }
+    ],
+    "invariants": [],
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "group_id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "群号",
+          "x-role": "group_id"
+        },
+        "user_id": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "x-role": "member_id"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "group_id",
+        "user_id"
+      ],
+      "additionalProperties": true
+    },
+    "category": "群管理"
+  },
+  {
     "name": "delete_group_file",
     "aliases": [],
     "summary": "删除群文件",
@@ -7815,6 +7904,124 @@ export const ACTIONS: CatalogAction[] = [
       "additionalProperties": true
     },
     "category": "扩展"
+  },
+  {
+    "name": "get_group_blacklist",
+    "aliases": [],
+    "summary": "查看群黑名单（被踢出并拒绝再次申请的人）",
+    "returns": "这一页的黑名单成员，以及下一页的起始位置。",
+    "returnsSchema": {
+      "type": "object",
+      "properties": {
+        "members": {
+          "type": "array",
+          "description": "黑名单成员",
+          "items": {
+            "type": "object",
+            "properties": {
+              "user_id": {
+                "type": "integer",
+                "description": "QQ 号"
+              },
+              "nickname": {
+                "type": "string",
+                "description": "昵称"
+              }
+            },
+            "required": [
+              "user_id",
+              "nickname"
+            ]
+          }
+        },
+        "next_start": {
+          "type": "integer",
+          "description": "QQ 返回的下一页起始位置"
+        }
+      },
+      "required": [
+        "members",
+        "next_start"
+      ]
+    },
+    "examples": [
+      {
+        "summary": "查看群黑名单",
+        "params": {
+          "group_id": 20001
+        },
+        "notes": "替换群号；需要当前账号是该群的群主或管理员。"
+      }
+    ],
+    "readOnly": true,
+    "params": [
+      {
+        "name": "group_id",
+        "type": "uint",
+        "required": true,
+        "role": "group_id",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "desc": "群号"
+      },
+      {
+        "name": "start",
+        "type": "int",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "default": 0,
+        "desc": "起始位置"
+      },
+      {
+        "name": "count",
+        "type": "int",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "default": 500,
+        "desc": "这一页最多几个"
+      }
+    ],
+    "invariants": [],
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "group_id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "群号",
+          "x-role": "group_id"
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "description": "起始位置",
+          "default": 0
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "这一页最多几个",
+          "default": 500
+        }
+      },
+      "required": [
+        "group_id"
+      ],
+      "additionalProperties": true
+    },
+    "category": "群管理"
   },
   {
     "name": "get_group_detail_info",
@@ -21542,7 +21749,7 @@ export const CATEGORIES: CatalogCategory[] = [
   },
   {
     "category": "群管理",
-    "count": 24
+    "count": 26
   },
   {
     "category": "群文件",

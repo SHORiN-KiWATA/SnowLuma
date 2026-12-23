@@ -91,6 +91,15 @@ export interface SetGroupKickMembersParams extends GroupIdParams {
     reject_add_request?: boolean;
 }
 
+export interface GetGroupBlacklistParams extends GroupIdParams {
+    start?: number;
+    count?: number;
+}
+
+export interface DeleteGroupBlacklistParams extends GroupIdParams {
+    user_id: number[];
+}
+
 export interface SetGroupBanParams extends GroupIdParams {
     user_id: number;
     duration?: number;

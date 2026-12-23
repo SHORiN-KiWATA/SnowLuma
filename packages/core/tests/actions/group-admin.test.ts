@@ -23,6 +23,9 @@ import type {
     OidbGroupRequestAction,
     OidbKickMember,
     OidbKickMemberResponse,
+    Oidb0x924dResp,
+    Oidb0x924eReq,
+    Oidb0x924eResp,
     OidbLeaveGroup,
     OidbMuteAll,
     OidbMuteMember,
@@ -384,6 +387,46 @@ describe('apis/group-admin', () => {
         await expect(
             new GroupAdminApi(bridge as any).kickMembers(12345, [67890], false),
         ).rejects.toThrow('kick members failed: result=1');
+    });
+
+    it('listBlacklist reads one page of the group blacklist', async () => {
+        const bridge = mockBridge();
+        bridge.sendRawPacket.mockResolvedValueOnce(
+            packResponse(
+                protobuf_encode<OidbBase<Oidb0x924dResp>>({
+                    body: {
+                        groupId: 12345n,
+                        members: [{ userId: 67890n, nickname: '小明' }],
+                        nextStart: 1n,
+                    },
+                }),
+            ),
+        );
+
+        await expect(
+            new GroupAdminApi(bridge as any).listBlacklist(12345, 0, 500),
+        ).resolves.toEqual({ members: [{ userId: 67890, nickname: '小明' }], nextStart: 1 });
+        expect(bridge.sendRawPacket.mock.calls[0]![0]).toBe('OidbSvcTrpcTcp.0x924d_1');
+    });
+
+    it('removeFromBlacklist reports who was not removed and rejects when nobody was', async () => {
+        const refused = () =>
+            packResponse(
+                protobuf_encode<OidbBase<Oidb0x924eResp>>({ body: { failedUserIds: [22n] } }),
+            );
+        const bridge = mockBridge();
+        bridge.sendRawPacket.mockResolvedValueOnce(refused()).mockResolvedValueOnce(refused());
+        const api = new GroupAdminApi(bridge as any);
+
+        await expect(api.removeFromBlacklist(12345, [11, 22])).resolves.toEqual([22]);
+        await expect(api.removeFromBlacklist(12345, [22])).rejects.toThrow(
+            'remove from group blacklist failed: 22',
+        );
+        const env = protobuf_decode<OidbBase<Oidb0x924eReq>>(
+            bridge.sendRawPacket.mock.calls[0]![1],
+        );
+        expect(env.body?.groupId).toBe(12345n);
+        expect(env.body?.userIds).toEqual([11n, 22n]);
     });
 
     it('leave sends 0x1097_1, emits a self group_member_leave, and forgets the group (#133)', async () => {
